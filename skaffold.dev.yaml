@@ -10,7 +10,7 @@ build:
         envTemplate:
             template: "dev"
     local:
-        concurrency: 1
+        concurrency: 0
         push: true
 
     artifacts:

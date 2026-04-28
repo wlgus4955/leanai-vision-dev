@@ -15,6 +15,22 @@
                     "remoteRoot": "/app/BackEnd"
                 }
             ]
+        },
+        {
+            "type": "debugpy",
+            "request": "attach",
+            "name": "Python Debugger Attach : Iot Camera",
+            "connect": {
+                "host": "localhost",
+                "port": 5691
+            },
+            "justMyCode": false,
+            "pathMappings": [
+                {
+                    "localRoot": "${workspaceFolder}/Iot",
+                    "remoteRoot": "/app"
+                }
+            ]
         }
     ]
 }

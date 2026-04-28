@@ -1,0 +1,34 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+    name: leanai-vision-dev
+
+build:
+    local:
+        push: true
+        useBuildkit: true
+    
+    artifacts:
+    -   image: 172.20.48.119:5234/leanai-vision-dev/iot
+        context: .
+        platforms: [ "linux/arm64" ]
+        docker:
+            dockerfile: Dockerfile.dev
+        sync:
+            manual:
+            -   src: "**/*"
+                dest: /app
+
+manifests:
+    rawYaml:
+    -   k8s-manifest-dev.yaml
+
+deploy:
+    kubectl:
+        defaultNamespace: leanai-vision-dev
+
+portForward:
+-   resourceType: DaemonSet
+    resourceName: daemonset--leanai-vision-dev
+    port: 5691
+    localPort: 5691

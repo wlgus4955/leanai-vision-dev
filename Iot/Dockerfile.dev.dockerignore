@@ -1,0 +1,5 @@
+**/*
+!certs
+!Main.py
+!requirements/requirements.dev.txt
+!entrypoint.sh

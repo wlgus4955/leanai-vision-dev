@@ -1,0 +1,8 @@
+{
+    "python.analysis.extraPaths": [
+        "./.stubs/picamera2_repo/picamera2"
+    ],
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingImports": "none"
+    }
+}

@@ -1,0 +1,11 @@
+numpy<2.0.0
+wheel
+gpiozero
+pigpio
+picamera2
+opencv-python-headless
+paho-mqtt
+requests
+
+debugpy
+watchdog

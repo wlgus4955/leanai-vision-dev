@@ -1,0 +1,146 @@
+
+
+---
+
+apiVersion: v1
+kind: Secret
+metadata:
+    name: secret--local-registry
+    namespace: leanai-vision-dev
+type: kubernetes.io/dockerconfigjson
+data:
+    .dockerconfigjson: eyJhdXRocyI6eyIxNzIuMjAuNDguMTE5OjUyMzQiOnsidXNlcm5hbWUiOiJtYW5kbyIsInBhc3N3b3JkIjoibWFuZG8iLCJhdXRoIjoiYldGdVpHODZiV0Z1Wkc4PSJ9fX0=
+
+---
+
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+    name: daemonset--leanai-vision-dev
+    namespace: leanai-vision-dev
+    labels:
+        app: leanai-vision-iot
+spec:
+    selector:
+        matchLabels:
+            app: leanai-vision-iot
+    template:
+        metadata:
+            labels:
+                app: leanai-vision-iot
+        spec:
+            tolerations:
+            -   key: "gpu-exclusive"
+                operator: "Equal"
+                value: "true"
+                effect: "NoSchedule"
+            nodeSelector:
+                role: iot
+                kubernetes.io/arch: arm64
+                kubernetes.io/hostname: "iot-10.124.35.62"
+            imagePullSecrets:
+            -   name: secret--local-registry
+            containers:
+            -   name: container--leanai-vision-iot
+                image: 172.20.48.119:5234/leanai-vision-dev/iot:dev
+                imagePullPolicy: Always
+
+                # ports:
+                # # -   name: port-0001
+                #     # containerPort: 1
+                
+                env:
+                -   name: PYTHONPATH
+                    value: "/app"
+                -   name: VSCODE_REMOTE_CONTAINERS_SESSION
+                    value: "1"
+                -   name: LD_LIBRARY_PATH
+                    value: "/opt/vc/lib"
+                -   name: NODE_NAME
+                    valueFrom:
+                        fieldRef:
+                            fieldPath: spec.nodeName
+
+                securityContext: 
+                    privileged: true
+
+                volumeMounts:
+                -   name: volume--app-data
+                    mountPath: /host-data/app
+                    readOnly: true
+                -   name: volume--dev-access
+                    mountPath: /dev
+                -   name: volume--run-udev
+                    mountPath: /run/udev
+                    readOnly: true
+                -   name: volume--configmap
+                    mountPath: /etc/app-config
+                    readOnly: true
+                    
+            volumes:
+            -   name: volume--app-data
+                hostPath:
+                    path: /mnt/data/app 
+                    type: DirectoryOrCreate
+            -   name: volume--dev-access
+                hostPath:
+                    path: /dev
+            -   name: volume--run-udev
+                hostPath:
+                    path: /run/udev
+            -   name: volume--configmap
+                configMap:
+                    name: configmap--leanai-vision-iot
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+    name: service--leanai-vision-iot
+    namespace: leanai-vision-dev
+spec:
+    clusterIP: None
+    selector:
+        app: leanai-vision-iot
+    ports:
+    -   name: cluster-broadcast
+        protocol: TCP
+        port: 8225
+        targetPort: 8225
+
+---
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: configmap--leanai-vision-iot
+    namespace: leanai-vision-dev
+data:
+    iot-10.124.35.61: |
+        {
+            "DEVICE_ID": "CAMERA_1"
+        }
+    iot-10.124.35.62: |
+        {
+            "DEVICE_ID": "CAMERA_2"
+        }
+    iot-10.124.35.63: |
+        {
+            "DEVICE_ID": "CAMERA_3"
+        }
+    iot-10.124.35.64: |
+        {
+            "DEVICE_ID": "CAMERA_4"
+        }
+    iot-10.124.35.65: |
+        {
+            "DEVICE_ID": "CAMERA_5"
+        }
+    iot-10.124.35.66: |
+        {
+            "DEVICE_ID": "CAMERA_6"
+        }
+
+
+   
