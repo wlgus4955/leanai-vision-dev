@@ -1,0 +1,56 @@
+
+apiVersion: skaffold/v4beta13
+kind: config
+metadata:
+    name: leanai-vision-dev
+
+build:
+    platforms: [ "linux/amd64" ]
+    tagPolicy:
+        envTemplate:
+            template: "dev"
+    local:
+        concurrency: 1
+        push: true
+
+    artifacts:
+
+    -   image: 172.20.48.119:5234/leanai-vision-dev/gateway
+        context: .
+        docker:
+            dockerfile: Dockerfiles/Dockerfile.Gateway.dev
+        sync:
+            manual:
+            -   src: 'BackEnd/*.py'
+                dest: .
+
+    -   image: 172.20.48.119:5234/leanai-vision-dev/vite
+        context: .
+        docker:
+            dockerfile: Dockerfiles/Dockerfile.Vite.dev
+        sync:
+            manual:
+            -   src: 'FrontEnd/**/*'
+                dest: /app
+
+    -   image: 172.20.48.119:5234/leanai-vision-dev/nginx
+        context: .
+        docker:
+            dockerfile: Dockerfiles/Dockerfile.Nginx.dev
+
+manifests:
+    rawYaml:
+    -   k8s-manifest-dev.yaml
+
+deploy:
+    kubectl:
+        defaultNamespace: leanai-vision-dev
+
+portForward:
+
+    -   resourceType: Deployment
+        resourceName: deployment--gateway
+        namespace: leanai-vision-dev
+        port: 5680
+        localPort: 5680
+    

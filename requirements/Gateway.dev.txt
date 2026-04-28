@@ -1,0 +1,10 @@
+
+numpy
+paho-mqtt
+fastapi
+uvicorn[standard]
+celery
+redis
+
+debugpy
+watchdog

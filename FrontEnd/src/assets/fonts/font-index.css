@@ -1,0 +1,42 @@
+
+
+@font-face {
+    font-family: 'NanumSquareRoundLight';
+    src: url(NanumSquareRoundL.eot);
+    src: 
+        url(NanumSquareRoundL.eot?#iefix) format("embedded-opentype"),
+        url(NanumSquareRoundL.woff2) format("woff2"), 
+        url(NanumSquareRoundL.woff) format("woff"), 
+        url(NanumSquareRoundL.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: 'NanumSquareRound';
+    src: url(NanumSquareRoundR.eot);
+    src: 
+        url(NanumSquareRoundR.eot?#iefix) format("embedded-opentype"), 
+        url(NanumSquareRoundR.woff2) format("woff2"), 
+        url(NanumSquareRoundR.woff) format("woff"), 
+        url(NanumSquareRoundR.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: 'NanumSquareRoundBold';
+    src: url(NanumSquareRoundB.eot);
+    src: 
+        url(NanumSquareRoundB.eot?#iefix) format("embedded-opentype"), 
+        url(NanumSquareRoundB.woff2) format("woff2"), 
+        url(NanumSquareRoundB.woff) format("woff"), 
+        url(NanumSquareRoundB.ttf) format("truetype");
+}
+
+@font-face {
+    font-family: 'NanumSquareRoundExtraBold';
+    src: url(NanumSquareRoundEB.eot);
+    src: 
+        url(NanumSquareRoundEB.eot?#iefix) format("embedded-opentype"),
+        url(NanumSquareRoundEB.woff2) format("woff2"), 
+        url(NanumSquareRoundEB.woff) format("woff"), 
+        url(NanumSquareRoundEB.ttf) format("truetype");
+}
+

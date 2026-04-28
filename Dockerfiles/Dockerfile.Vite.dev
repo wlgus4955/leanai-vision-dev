@@ -1,0 +1,33 @@
+
+FROM node:24-slim
+
+WORKDIR /app/FrontEnd
+
+ARG http_proxy="http://172.20.118.38:8410"
+ARG https_proxy="http://172.20.118.38:8410"
+# ARG http_proxy="http://172.20.25.158:8410"
+# ARG https_proxy="http://172.20.25.158:8410"
+
+ARG http_proxy=${http_proxy}
+ARG HTTP_PROXY=${http_proxy}
+ARG https_proxy=${https_proxy}
+ARG HTTPS_PROXY=${http_proxy}
+ENV no_proxy=localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/24,.cluster.local
+
+RUN yarn config set "strict-ssl" false
+RUN yarn config set proxy ${http_proxy}
+RUN yarn config set https_proxy ${https_proxy}
+
+COPY ./FrontEnd/package.json ./FrontEnd/yarn.lock ./
+
+RUN yarn install --frozen-lockfile --cache-folder ~/.yarn-cache
+
+EXPOSE 8938
+
+COPY ./FrontEnd ./
+
+CMD [ \
+    "yarn", "dev", \
+    "--host", "0.0.0.0", \
+    "--port", "8938" \
+]

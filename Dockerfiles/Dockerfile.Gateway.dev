@@ -1,0 +1,45 @@
+
+FROM python:3.14-slim
+
+ARG http_proxy="http://172.20.118.38:8410"
+ARG https_proxy="http://172.20.118.38:8410"
+
+ARG http_proxy=${http_proxy}
+ARG HTTP_PROXY=${http_proxy}
+ARG https_proxy=${https_proxy}
+ARG HTTPS_PROXY=${http_proxy}
+ENV no_proxy=localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/24,.cluster.local
+ENV NO_PROXY=${no_proxy}
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY ./requirements/Gateway.dev.txt .
+RUN pip install --no-cache-dir -r Gateway.dev.txt
+
+WORKDIR /app/BackEnd
+
+COPY /BackEnd .
+
+EXPOSE 8933
+
+ENV PYTHONPATH=/app/BackEnd
+
+EXPOSE 5680
+
+CMD [ \
+    "python", "-m", "watchdog.watchmedo", \
+    "auto-restart", \
+    "--directory=.", \
+    "--pattern=*.py", \
+    "--recursive", "--", \
+    "python", "-m", "debugpy", \
+    "--listen", "0.0.0.0:5680", \
+    "--wait-for-client", \
+    "-m", "uvicorn", \
+    "Gateway:_APP__GATEWAY", \
+    "--host", "0.0.0.0", \
+    "--port", "8933" \
+]

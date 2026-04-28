@@ -1,0 +1,47 @@
+
+
+
+FROM python:3.14-slim AS stage_builder
+
+ARG http_proxy="http://172.20.118.38:8410"
+ARG https_proxy="http://172.20.118.38:8410"
+
+ARG http_proxy=${http_proxy}
+ARG HTTP_PROXY=${http_proxy}
+ARG https_proxy=${https_proxy}
+ARG HTTPS_PROXY=${http_proxy}
+ENV no_proxy=localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/24,.cluster.local
+ENV NO_PROXY=${no_proxy}
+
+WORKDIR /build
+
+COPY ./requirements/Gateway.dev.txt .
+RUN pip install --no-cache-dir --prefix=/install -r Gateway.dev.txt
+
+
+
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/BackEnd
+
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+COPY --from=stage_builder /install /usr/local
+
+WORKDIR /app
+COPY /BackEnd ./BackEnd 
+
+RUN chown -R appuser:appuser /app
+USER appuser 
+
+EXPOSE 8933
+
+CMD [ \
+    "gunicorn", \
+    "-w", "4", \
+    "-k", "uvicorn.workers.UvicornWorker", \
+    "Gateway:_APP__GATEWAY", \
+    "--bind", "0.0.0.0:8933" \
+]

@@ -1,0 +1,60 @@
+
+---
+
+apiVersion: v1
+kind: Namespace
+metadata:
+    name: leanai-vision-prod
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: deployment--gateway
+    namespace: leanai-vision-prod
+    labels:
+        app: app--gateway
+spec:
+    replicas: 1
+    selector:
+        matchLabels:
+            app: app--gateway
+    template:
+        metadata:
+            labels:
+                app: app--gateway
+        spec:
+            nodeSelector:
+                role: master
+            containers:
+                - name: app--gateway
+                  image:  172.20.48.119:5234/leanai-vision-prod/gateway
+                  imagePullPolicy: Always
+                  resources:
+                        requests:
+                            cpu: 500m
+                            memory: 1Gi
+                        limits:
+                            cpu: "2"
+                            memory: 4Gi
+                  ports:
+                      - containerPort: 5680
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+    name: service--gateway
+    namespace: leanai-vision-dev
+spec:
+    selector:
+        app: app--gateway
+    ports:
+    -   protocol: TCP
+        port: 8933
+        targetPort: 8933
+        nodePort: 8410
+    # type: ClusterIP
+    type: NodePort
