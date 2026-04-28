@@ -62,6 +62,7 @@ def _BackgroundTask_SaveImageFile(
     ) as scope_File:
         scope_File.write(pa_ImageBytes)
         print('Break')
+        print('Break')
 
 _URL_L1__EDGE_NODE='/_EdgeNode'
 _URL_L2__USER='/_User'
