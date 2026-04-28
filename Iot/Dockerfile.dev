@@ -1,0 +1,110 @@
+
+FROM debian:bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# ARG http_proxy="http://192.168.2.1:8420"
+# ARG https_proxy="http://192.168.2.1:8420"
+
+ARG http_proxy="http://172.20.118.38:8410" 
+ARG https_proxy="http://172.20.118.38:8410"
+
+ARG http_proxy=${http_proxy}
+ARG HTTP_PROXY=${http_proxy}
+ARG https_proxy=${https_proxy}
+ARG HTTPS_PROXY=${https_proxy}
+ENV no_proxy=localhost,127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/24,.cluster.local
+ENV NO_PROXY=${no_proxy}
+
+COPY certs/*.crt /usr/local/share/ca-certificates/
+
+RUN apt update \
+    && apt install -y --no-install-recommends \
+        gnupg \
+        curl \
+        ca-certificates \
+    && update-ca-certificates 
+
+RUN echo "deb http://archive.raspberrypi.org/debian/ bookworm main" > /etc/apt/sources.list.d/raspi.list \
+    && curl -fsSL https://archive.raspberrypi.org/debian/raspberrypi.gpg.key | gpg --dearmor -o /usr/share/keyrings/raspberrypi-archive-keyring.gpg \
+    && echo "deb [signed-by=/usr/share/keyrings/raspberrypi-archive-keyring.gpg] http://archive.raspberrypi.org/debian/ bookworm main" > /etc/apt/sources.list.d/raspi.list
+
+RUN apt update \
+    && apt -y upgrade
+
+RUN apt update \
+    && apt install -y --no-install-recommends \
+        python3-pip \
+        python3-picamera2 \
+        python3-gpiozero \
+        python3-pigpio \
+        python3-opencv \
+        python3-paho-mqtt \
+        python3-debugpy \
+        python3-dev \
+        python3-venv \
+        git \
+        libcamera-dev \
+        build-essential \
+    && apt-get clean -y \
+    && apt-get autoremove -y \
+    && rm -rf /var/cache/apt/archives/* \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git clone https://github.com/joan2937/pigpio \
+    && cd ./pigpio \
+    && make \
+    && make install 
+
+COPY /requirements/requirements.dev.txt /tmp/requirements.txt
+
+ENV REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+ENV PIP_TRUSTED_HOST="pypi.org files.pythonhosted.org www.piwheels.org"
+
+RUN python3 -m venv --system-site-packages /opt/venv \
+    && /opt/venv/bin/python3 -m pip install --upgrade pip \
+    && /opt/venv/bin/pip install -r /tmp/requirements.txt
+
+
+
+ARG HOST_UID=1000
+ARG HOST_GID=1000
+
+RUN apt update \
+    && apt install -y sudo  
+
+RUN groupadd -r gpio || true \
+    && groupadd -r video || true \
+    && groupadd -r dialout || true \
+    && groupadd --gid ${HOST_GID} appuser \
+    && useradd --uid ${HOST_UID} --gid ${HOST_GID} -m appuser \
+    && usermod -aG sudo,video,gpio,dialout appuser \
+    && echo 'appuser ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/nopasswd-appuser
+
+USER root
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ENTRYPOINT [ "/usr/local/bin/entrypoint.sh" ]
+
+USER appuser
+
+WORKDIR /app
+
+COPY Main.py ./Main.py 
+ENV PYTHONPATH=/app
+
+EXPOSE 5691
+
+CMD [ \
+    "/opt/venv/bin/python3", "-m", "watchdog.watchmedo", \
+    "auto-restart", \
+    "--directory=." ,\
+    "--pattern=*.py", \
+    "--recursive", "--", \
+    "/opt/venv/bin/python3", "-m", "debugpy", \
+    "--listen", "0.0.0.0:5691", \
+    "--wait-for-client", \
+    "/app/Main.py" \
+]
