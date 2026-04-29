@@ -11,7 +11,9 @@ const _Component_MainApp: _react_FunctionComponent=(
 )=>
 {
     return <>
-        테스트
+        <img src="">
+        
+        </img>
     </>
 }
 

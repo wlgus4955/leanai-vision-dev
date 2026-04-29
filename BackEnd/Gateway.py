@@ -3,12 +3,18 @@
 import sys
 import os
 
+from typing import(
+    Dict as _typing_Dict,
+    List as _typing_List,
+)
 from fastapi import(
     FastAPI as _fastapi_FastAPI,
     Request as _fastapi_Request,
     Response as _fastapi_Response,
     Header as _fastapi_Header,
     BackgroundTasks as _fastapi_BackgroundTasks,
+    WebSocket as _fastapi_WebSocket,
+    WebSocketDisconnect as _fastapi_WebSocketDisconnect,
 )
 from numpy import(
     frombuffer as _numpy_frombuffer,
@@ -47,6 +53,47 @@ async def _Async_AppLifeSpan(
 
 
 
+class _Class_ConnectionManager:
+    def __init__(
+        self
+    )->None:
+        self.ca_UserWebsockets: _typing_List[_fastapi_WebSocket]=[]
+        return None
+    
+    async def Async_Connect(
+        self,
+        pa_WebSocket: _fastapi_WebSocket,
+    )->None:
+        await pa_WebSocket.accept()
+        if not pa_WebSocket in self.ca_UserWebsockets:
+            self.ca_UserWebsockets.append(pa_WebSocket)
+        return None
+
+    def Async_Disconnect(
+        self,
+        pa_WebSocket: _fastapi_WebSocket,
+    )->None:
+        if pa_WebSocket in self.ca_UserWebsockets:
+            self.ca_UserWebsockets.remove(pa_WebSocket)
+        return None
+    
+    async def Async_BroadcastImage(
+        self,
+        pa_UrlImage: str,
+    )->None:
+        for each_WebSocket in self.ca_UserWebsockets[:]:
+            try:
+                await each_WebSocket.send_text(pa_UrlImage)
+            except _fastapi_WebSocketDisconnect:
+                self.Async_Disconnect(each_WebSocket)
+            except Exception as log_Exception:
+                Void_LogInfo(log_Exception)
+                self.Async_Disconnect(each_WebSocket)
+
+_CONNECTION_MANAGER=_Class_ConnectionManager()
+        
+
+
 def _BackgroundTask_SaveImageFile(
     pa_TimeStamp: str,
     pa_DeviceId: str,
@@ -61,8 +108,6 @@ def _BackgroundTask_SaveImageFile(
         mode='wb',
     ) as scope_File:
         scope_File.write(pa_ImageBytes)
-        print('Break')
-        print('Break')
 
 _URL_L1__EDGE_NODE='/_EdgeNode'
 _URL_L2__USER='/_User'
@@ -88,6 +133,23 @@ async def _AsyncPost_Image(
         str_DeviceId,
         var_Image,
     )
+
+@_APP__GATEWAY.websocket(
+    path=_URL_L2__USER+'/RegisterWebsocket',
+)
+async def _AsyncWebsocket_RegisterWebsocket(
+    pa_WebSocket: _fastapi_WebSocket,
+):
+    await _CONNECTION_MANAGER.Async_Connect(
+        pa_WebSocket=pa_WebSocket
+    )
+    try:
+        while True:
+            await pa_WebSocket.receive()
+    except _fastapi_WebSocketDisconnect:
+        _CONNECTION_MANAGER.Async_Disconnect(
+            pa_WebSocket=pa_WebSocket
+        )
 
 
 

@@ -31,6 +31,22 @@ data:
 
 ---
 
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+    name: pvc--images
+    namespace: leanai-vision-dev
+    labels:
+        app: leanai-vision-dev
+spec:
+    accessModes:
+    -   ReadWriteOnce
+    resources:
+        requests:
+            storage: 100Gi
+
+---
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -52,19 +68,27 @@ spec:
                 role: master
             imagePullSecrets:
             -   name: secret--local-registry
+            volumes:
+            -   name: volume--images
+                persistentVolumeClaim:
+                    claimName: pvc--images
             containers:
-                - name: app--gateway
-                  image: 172.20.48.119:5234/leanai-vision-dev/gateway
-                  imagePullPolicy: Always
-                  resources:
-                        requests:
-                            cpu: 500m
-                            memory: 1Gi
-                        limits:
-                            cpu: "2"
-                            memory: 4Gi
-                  ports:
-                      - containerPort: 5680
+            -   name: app--gateway
+                image: 172.20.48.119:5234/leanai-vision-dev/gateway
+                imagePullPolicy: Always
+                resources:
+                    requests:
+                        cpu: 500m
+                        memory: 1Gi
+                    limits:
+                        cpu: "2"
+                        memory: 4Gi
+                volumeMounts:
+                -   name: volume--images
+                    mountPath: /app/BackEnd/image/
+                ports:
+                -   containerPort: 5680
+                -   containerPort: 8933
 
 ---
 
@@ -124,7 +148,6 @@ spec:
                         cpu: "1"
                         memory: 1Gi
 
-
 ---
 
 apiVersion: v1
@@ -167,6 +190,13 @@ data:
                 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
                 proxy_set_header X-Forwarded-Proto $scheme;
             }
+
+            location /Image/ {
+                alias /var/www/data/image/;
+                autoindex off;
+                sendfile on;
+                tcp_nopush on;
+            }
         }
 
 ---
@@ -197,6 +227,8 @@ spec:
                 configMap:
                     name: configmap--nginx
             -   name: volume--images
+                persistentVolumeClaim:
+                    claimName: pvc--images
             containers:
             -   name: container--nginx
                 image: 172.20.48.119:5234/leanai-vision-dev/nginx
@@ -207,6 +239,8 @@ spec:
                 -   name: volume--nginx-conf
                     mountPath: /etc/nginx/conf.d/
                     readOnly: true
+                -   name: volume--images
+                    mountPath: /var/www/data/image/
                 resources:
                     requests:
                         cpu: 500m

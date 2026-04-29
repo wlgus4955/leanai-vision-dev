@@ -37,7 +37,7 @@ spec:
             nodeSelector:
                 role: iot
                 kubernetes.io/arch: arm64
-                kubernetes.io/hostname: "iot-10.124.35.62"
+                kubernetes.io/hostname: "iot-10.124.35.61"
             imagePullSecrets:
             -   name: secret--local-registry
             containers:
